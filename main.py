@@ -3656,14 +3656,22 @@ if __name__ == "__main__":
     )
     sockets = []
     if host == "0.0.0.0":
-        # Also hold 127.0.0.1:port explicitly: otherwise another dev server can bind it and
-        # silently take over http://localhost:port (a more specific address wins).
+        # Also hold 127.0.0.1:port and [::1]:port explicitly: otherwise another dev server can
+        # bind one of them and silently take over http://localhost:port (browsers try ::1 first).
         import socket
 
-        for addr in ("0.0.0.0", "127.0.0.1"):
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        for family, addr in ((socket.AF_INET, "0.0.0.0"), (socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+            sock = socket.socket(family, socket.SOCK_STREAM)
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sock.bind((addr, args.port))
+            if family == socket.AF_INET6:
+                sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+            try:
+                sock.bind((addr, args.port))
+            except OSError:
+                if addr != "::1":  # IPv6 may be off: then nobody can take it either
+                    raise
+                sock.close()
+                continue
             sockets.append(sock)
     uvicorn.Server(config).run(sockets=sockets or None)
 
