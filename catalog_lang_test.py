@@ -74,8 +74,8 @@ def test_stream_language_memoized_and_counts():
 
 
 def test_pipe_and_dash_prefixes():
-    assert catalog_lang.language_key("x", "|EN| DRAMA") == "EN"
-    assert catalog_lang.language_key("x", "FR| FRANCE HD") == "FR"
-    assert catalog_lang.language_key("x", "|MULTI| NETFLIX SERIES") == "MULTI"
-    assert catalog_lang.language_key("NL - Film (2024)", "NETFLIX MOVIES") == "NL"
-    assert catalog_lang.language_key("|NL| Film", "") == "NL"
+    assert cl.language_key("x", "|EN| DRAMA") == "EN"
+    assert cl.language_key("x", "FR| FRANCE HD") == "FR"
+    assert cl.language_key("x", "|MULTI| NETFLIX SERIES") == "MULTI"
+    assert cl.language_key("NL - Film (2024)", "NETFLIX MOVIES") == "NL"
+    assert cl.language_key("|NL| Film", "") == "NL"
