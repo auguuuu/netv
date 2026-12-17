@@ -6,7 +6,7 @@
 #
 # Replaces the URL and logins of the existing Xtream source (same source, so downloads and
 # settings stay attached to it), checks them with the provider first, clears the category
-# filters (category ids change with the provider), drops the old catalog and restarts neTV,
+# filters (category ids change with the provider; the TV guide gets the French ones), drops the old catalog and restarts neTV,
 # which then loads the new catalog (about a minute).
 # The credentials stay in .cache/server_settings.json on this Mac, never in git.
 set -euo pipefail
@@ -20,6 +20,7 @@ cd "$APP_DIR"
 
 .venv/bin/python - "$@" <<'PY'
 import json
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -52,16 +53,25 @@ if name:
     src["name"] = name
 save_server_settings(settings)
 
+# Category ids change with the provider: films and series show everything again, and the
+# TV guide (which shows only the chosen categories) gets the provider's French ones.
+live = json.loads(urllib.request.urlopen(  # noqa: S310
+    urllib.request.Request(f"{url}/player_api.php?{query}&action=get_live_categories",
+                           headers={"User-Agent": "TiviMate/4.7.0"}), timeout=30).read())
+french = [str(c["category_id"]) for c in live or []
+          if re.match(r"^\s*\|?\s*FR\s*[|:I]", str(c.get("category_name") or ""))]
 for path in USERS_DIR.glob("*/settings.json"):
     data = json.loads(path.read_text())
-    for key in ("vod_filter", "series_filter", "guide_filter"):
-        data[key] = []
+    data["vod_filter"] = []
+    data["series_filter"] = []
+    data["guide_filter"] = french
+    data.pop("guide_selected_cats", None)
     path.write_text(json.dumps(data, indent=2))
 
 for stale in ("vod_data.json", "series_data.json", "live_data.json", "genres.json"):
     (CACHE_DIR / stale).unlink(missing_ok=True)
 print(f"Source « {src['name']} » : {url} (abonnement {info.get('status')}, "
-      f"{info.get('max_connections')} connexion(s))")
+      f"{info.get('max_connections')} connexion(s)), {len(french)} catégories TV françaises dans le guide")
 PY
 
 launchctl kickstart -k "gui/$(id -u)/com.augustin.netv"
