@@ -57,6 +57,10 @@ _ALIASES = {
     "U.K.": "UK",
 }
 _NAME_RE = re.compile(r"^\s*\[\[?\s*([^\]\[]{1,12})\]")
+# "|EN| DRAMA", "|MULTI| NETFLIX SERIES" (title or category)
+_PIPE_RE = re.compile(r"^\s*\|\s*([^|]{1,8}?)\s*\|")
+# "EN - Anna Kiri (2025)", "NL- Film": weakest hint, used after the category
+_DASH_RE = re.compile(r"^\s*([A-Za-z]{2,3})\s*-\s")
 _CAT_RE = re.compile(r"^\s*([A-Za-z][A-Za-z.\- ]{0,5}?)[\s\xa0]*(?:[|:]|I(?=[\s\xa0]))")
 
 
@@ -75,16 +79,18 @@ def _normalize(token: str) -> str | None:
 
 def language_key(name: str | None, category_name: str | None = None) -> str:
     """Normalized language key: title prefix, else category prefix, else OTHER."""
-    m = _NAME_RE.match(name or "")
-    if m:
-        key = _normalize(m.group(1))
-        if key:
-            return key
-    m = _CAT_RE.match(category_name or "")
-    if m:
-        key = _normalize(m.group(1))
-        if key:
-            return key
+    for regex, text in (
+        (_NAME_RE, name),
+        (_PIPE_RE, name),
+        (_PIPE_RE, category_name),
+        (_CAT_RE, category_name),
+        (_DASH_RE, name),
+    ):
+        m = regex.match(text or "")
+        if m:
+            key = _normalize(m.group(1))
+            if key:
+                return key
     return OTHER
 
 

@@ -71,3 +71,11 @@ def test_stream_language_memoized_and_counts():
     assert counts[""] == 3 and counts[cl.GROUP_ENGLISH] == 2 and counts["FR"] == 1
     assert cl.filter_by_language(items, "FR", cats) == [items[1]]
     assert cl.filter_by_language(items, "", cats) is items
+
+
+def test_pipe_and_dash_prefixes():
+    assert catalog_lang.language_key("x", "|EN| DRAMA") == "EN"
+    assert catalog_lang.language_key("x", "FR| FRANCE HD") == "FR"
+    assert catalog_lang.language_key("x", "|MULTI| NETFLIX SERIES") == "MULTI"
+    assert catalog_lang.language_key("NL - Film (2024)", "NETFLIX MOVIES") == "NL"
+    assert catalog_lang.language_key("|NL| Film", "") == "NL"
